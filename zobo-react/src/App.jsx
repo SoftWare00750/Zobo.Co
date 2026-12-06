@@ -20,9 +20,13 @@ function Hero({i,setI,add,openCart,open}){
     <div className="pick"><ul>{FLAVOURS.map((x,k)=><li key={k} className={k==i?'on':''} onClick={()=>setI(k)}>{x.n.split(' ')[0]} {k==i?x.e:'•'}</li>)}</ul><div className="ar"><button onClick={()=>go(-1)}>←</button><button onClick={()=>go(1)}>→</button></div></div>
   </section>}
 
-function Pour(){const [r,p]=useP();const t=p<.33?['Steeped for six hours.','Whole dried calyces, hot water and time. Boil it fast and it turns bitter, so we don’t.']:p<.66?['Strained twice.','Through steel mesh, then through muslin. Nothing gritty waits for you at the bottom.']:['Poured over ice.','It leaves the brew house at 4°C. Keep it there until the glass.'];const tilt=Math.min(1,p*2.4);
-  return <div className="pin pour" ref={r}><div className="stk"><Bottle f={FLAVOURS[0]} s={{left:`${50-tilt*8}%`,top:`${10+tilt*6}%`,transform:`rotate(${-tilt*110}deg)`}}/>
-    <div className="stream" style={{top:'30%',height:tilt>.8?'48%':0,transition:'height .4s'}}/><div className="glass"><i style={{height:`${Math.max(0,(p-.4)*160)}%`}}/></div>
+function Pour(){const [r,p]=useP();const t=p<.33?['Steeped for six hours.','Whole dried calyces, hot water and time. Boil it fast and it turns bitter, so we don’t.']:p<.66?['Strained twice.','Through steel mesh, then through muslin. Nothing gritty waits for you at the bottom.']:['Poured over ice.','It leaves the brew house at 4°C. Keep it there until the glass.'];
+  const tilt=Math.min(1,p*3),fill=Math.min(1,Math.max(0,(p-.33)/.6)),pouring=tilt>.95&&p<.94,lvl=fill*105;
+  /* scene coords: glass centre x=420, bottle pivot (284,250) so the tilted neck tip lands at (420,300) above the glass */
+  return <div className="pin pour" ref={r}><div className="stk"><div className="scene">
+    <Bottle f={FLAVOURS[0]} ry={-12} s={{left:234,top:105,margin:0,transform:`rotate(${tilt*110}deg)`}}/>
+    <div className="strm" style={{top:300,height:pouring?Math.max(0,214-lvl):0}}/>
+    <div className="gl"><b className="ice" style={{left:10,bottom:6}}/><b className="ice" style={{left:44,bottom:10,rotate:'12deg'}}/><b className="ice" style={{left:26,bottom:34,rotate:'-8deg'}}/><i style={{height:lvl}}/></div></div>
     <h2 key={t[0]}>{t[0]}</h2><p>{t[1]}</p></div></div>}
 
 function Inside(){const L=[['🌺','Hibiscus','Sun-dried in Jigawa','The whole point'],['🫚','Ginger','Dug in southern Kaduna','Just a whisper'],['🍍','Pineapple','Ripened in Edo','Not in this one'],['🌿','Cloves','Whole, never ground','Two per litre']];
@@ -85,11 +89,14 @@ function Phones(){const [t,setT]=useState(0),[qt,setQt]=useState(1);useEffect(()
    <div className="ph" style={{background:t==0?'#4d0019':f.bg,color:f.w,transition:'background .8s'}}>{t==0?<div className="spl"><div className="mini"><i/></div><h3>ZOBO</h3><small>Zobo, reimagined.</small></div>:<><div className="ptop"><span>📍 Lagos ⌄</span><span>Same day delivery</span></div><div className="pbig">ZOBO</div><Bottle f={f} ry={Math.sin(t)*40} s={{...sm,left:'50%',top:50}}/><div className="pb" style={{position:'absolute',bottom:60,left:0,right:0}}><h3>{f.n}</h3><p>{f.d}</p><button className="pill" style={{'--w':f.w,'--bg':f.bg}}>Add 35cl {N(f.p)}</button></div><div className="pnav">Flavours · Cart · Rewards · You</div></>}</div>
    <div className="ph" style={{background:'#3b0a52',color:'#c9b3ff'}}><div className="tb"><div className="tbi" style={{height:`${25+st*22}%`}}/></div><div className="pb"><h3 key={st}>{T[st]}</h3><p>{D[st]}</p>{R.map((r,j)=><div key={j} className="tl" style={{opacity:j<=st?1:.4,fontWeight:j==st?700:400}}>{r}</div>)}<small>This preview runs a whole delivery in a minute so you can see each step.</small></div></div></div></section>}
 
+function Loader(){const [ry,setRy]=useState(0);useEffect(()=>{let r=0,id;const t=()=>{r+=1.4;setRy(r);id=requestAnimationFrame(t)};id=requestAnimationFrame(t);return()=>cancelAnimationFrame(id)},[]);
+  const f=FLAVOURS[0];return <div className="ld"><div className="ldb"><div className="ghost2"><Bottle f={f} ry={ry} s={{left:0,top:0,margin:0}}/></div><div className="fillw"><Bottle f={f} ry={ry} s={{left:0,top:0,margin:0}}/></div></div></div>}
+
 function App(){const [i,setI]=useState(0),[view,setView]=useState(null),[items,setItems]=useState([]),[open,setOpen]=useState(false),[ld,setLd]=useState(true);
   useEffect(()=>{const t=setTimeout(()=>setLd(false),3200);return()=>clearTimeout(t)},[]);
   const go=v=>{setView(v);scrollTo(0,0)};
   const add=async(f,size='35cl',qty=1,pr=f.p)=>{await api.addToCart({f,size,qty});setItems(c=>c.find(x=>x.f.k==f.k&&x.size==size)?c.map(x=>x.f.k==f.k&&x.size==size?{...x,q:x.q+qty}:x):[...c,{f,size,q:qty,pr}]);setOpen(true)};
-  return <>{ld&&<div className="ld"><div className="b"><i/></div></div>}
+  return <>{ld&&<Loader/>}
   {view===null?<><Hero i={i} setI={setI} add={add} openCart={()=>setOpen(true)} open={go}/><Pour/><Inside/><Story/><Pair add={add}/><Avail add={add}/><Crate/><Phones/><Foot/></>:<Product k={view} setK={setView} add={add} back={()=>go(null)} openCart={()=>setOpen(true)}/>}
   <Cart items={items} open={open} close={()=>setOpen(false)} setItems={setItems}/></>}
 
